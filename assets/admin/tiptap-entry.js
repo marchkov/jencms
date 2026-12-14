@@ -32,6 +32,13 @@ const ContentImage = Image.extend({
           attributes.layoutAlign ? { 'data-align': attributes.layoutAlign } : {}
         ),
       },
+      layoutWrap: {
+        default: null,
+        parseHTML: (element) => parseContentImageLayout(element).wrap,
+        renderHTML: (attributes) => (
+          attributes.layoutWrap ? { 'data-wrap': attributes.layoutWrap } : {}
+        ),
+      },
       extraClass: {
         default: null,
         rendered: false,
@@ -44,6 +51,7 @@ const ContentImage = Image.extend({
     const layout = buildContentImageAttributes({
       width: node.attrs.layoutWidth,
       align: node.attrs.layoutAlign,
+      wrap: node.attrs.layoutWrap,
       extraClass: node.attrs.extraClass,
     });
 

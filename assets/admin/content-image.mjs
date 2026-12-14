@@ -1,7 +1,9 @@
 const WIDTHS = new Set(['25', '50', '75', '100']);
 const ALIGNS = new Set(['left', 'center', 'right']);
+const WRAPS = new Set(['none', 'left', 'right']);
 const WIDTH_CLASS = /^content-image--w-(25|50|75|100)$/;
 const ALIGN_CLASS = /^content-image--align-(left|center|right)$/;
+const WRAP_CLASS = /^content-image--wrap-(none|left|right)$/;
 
 function normalizeWidth(value) {
   if (value == null) {
@@ -21,6 +23,15 @@ function normalizeAlign(value) {
   return ALIGNS.has(normalized) ? normalized : null;
 }
 
+function normalizeWrap(value) {
+  if (value == null) {
+    return null;
+  }
+
+  const normalized = String(value).trim().toLowerCase();
+  return WRAPS.has(normalized) ? normalized : null;
+}
+
 function readAttribute(source, name) {
   if (source && typeof source.getAttribute === 'function') {
     return source.getAttribute(name);
@@ -37,6 +48,7 @@ export function parseContentImageLayout(source) {
   const className = readAttribute(source, 'class') || '';
   let width = normalizeWidth(readAttribute(source, 'data-width'));
   let align = normalizeAlign(readAttribute(source, 'data-align'));
+  let wrap = normalizeWrap(readAttribute(source, 'data-wrap'));
   const extra = [];
 
   className.split(/\s+/).forEach((token) => {
@@ -60,6 +72,14 @@ export function parseContentImageLayout(source) {
       return;
     }
 
+    const wrapMatch = WRAP_CLASS.exec(token);
+    if (wrapMatch) {
+      if (!wrap) {
+        wrap = wrapMatch[1];
+      }
+      return;
+    }
+
     if (token === 'content-image' || token.startsWith('content-image--')) {
       return;
     }
@@ -70,15 +90,17 @@ export function parseContentImageLayout(source) {
   return {
     width,
     align,
+    wrap,
     extraClass: extra.length > 0 ? extra.join(' ') : null,
   };
 }
 
-export function buildContentImageAttributes({ width = null, align = null, extraClass = null } = {}) {
+export function buildContentImageAttributes({ width = null, align = null, wrap = null, extraClass = null } = {}) {
   const normalizedWidth = normalizeWidth(width);
   const normalizedAlign = normalizeAlign(align);
+  const normalizedWrap = normalizeWrap(wrap);
   const classes = String(extraClass || '').split(/\s+/).filter(Boolean);
-  const hasLayout = Boolean(normalizedWidth || normalizedAlign);
+  const hasLayout = Boolean(normalizedWidth || normalizedAlign || normalizedWrap);
 
   if (hasLayout) {
     classes.push('content-image');
@@ -87,6 +109,9 @@ export function buildContentImageAttributes({ width = null, align = null, extraC
     }
     if (normalizedAlign) {
       classes.push(`content-image--align-${normalizedAlign}`);
+    }
+    if (normalizedWrap) {
+      classes.push(`content-image--wrap-${normalizedWrap}`);
     }
   }
 
@@ -99,6 +124,9 @@ export function buildContentImageAttributes({ width = null, align = null, extraC
   }
   if (normalizedAlign) {
     attributes['data-align'] = normalizedAlign;
+  }
+  if (normalizedWrap) {
+    attributes['data-wrap'] = normalizedWrap;
   }
 
   return attributes;

@@ -115,6 +115,11 @@ function initializeTiptap(textarea) {
       imageToolbarButton('Center', 'Align image center', 'align', 'center', 'align'),
       imageToolbarButton('Right', 'Align image right', 'align', 'right', 'align'),
     ]),
+    imageToolbarGroup('Text wrap', [
+      imageToolbarButton('No wrap', 'Do not wrap text around the image', 'wrap', 'none', 'wrap'),
+      imageToolbarButton('Wrap left', 'Wrap text around the right side of the image', 'wrap', 'left', 'wrap'),
+      imageToolbarButton('Wrap right', 'Wrap text around the left side of the image', 'wrap', 'right', 'wrap'),
+    ]),
     imageToolbarGroup('Image actions', [
       imageToolbarButton('Alt', 'Edit alternative text', 'alt'),
       imageToolbarButton('Replace', 'Replace image', 'replace'),
@@ -276,10 +281,18 @@ function initializeTiptap(textarea) {
 
     const width = node.attrs.layoutWidth || '';
     const align = node.attrs.layoutAlign || '';
+    const wrap = node.attrs.layoutWrap || '';
     imageToolbar.querySelectorAll('button[data-image-group]').forEach((button) => {
-      const pressed = button.dataset.imageGroup === 'width'
-        ? (button.dataset.imageValue === 'reset' ? width === '' : width === button.dataset.imageValue)
-        : align === button.dataset.imageValue;
+      const group = button.dataset.imageGroup;
+      const value = button.dataset.imageValue;
+      let pressed = false;
+      if (group === 'width') {
+        pressed = value === 'reset' ? width === '' : width === value;
+      } else if (group === 'align') {
+        pressed = align === value;
+      } else if (group === 'wrap') {
+        pressed = value === 'none' ? wrap === '' || wrap === 'none' : wrap === value;
+      }
       button.classList.toggle('is-active', pressed);
       button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
     });
@@ -524,6 +537,11 @@ function initializeTiptap(textarea) {
 
     if (action === 'align') {
       editor.chain().focus().updateAttributes('image', { layoutAlign: value }).run();
+      return;
+    }
+
+    if (action === 'wrap') {
+      editor.chain().focus().updateAttributes('image', { layoutWrap: value }).run();
       return;
     }
 

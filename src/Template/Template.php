@@ -28,7 +28,7 @@ final class Template
         $header = $data['header'] ?? '<a class="site-brand" href="' . e($siteUrl . '/') . '">' . e($this->config['site']['name']) . '</a>';
         $footer = $data['footer'] ?? '<p>Powered by JenCMS.</p>';
 
-        return strtr($template, [
+        $html = strtr($template, [
             '[PAGE_TITLE]' => e($data['title'] ?? $this->config['site']['name']),
             '[META_KEYWORDS]' => e($data['keywords'] ?? get_default_meta($this->config, 'default_keywords')),
             '[META_DESCRIPTION]' => e($data['description'] ?? get_default_meta($this->config, 'default_description')),
@@ -40,10 +40,19 @@ final class Template
             '[ADMIN_URL]' => e(admin_path($this->config)),
             '[BODY_CLASS]' => e($bodyClass !== '' ? $bodyClass : 'page-default'),
             '[CURRENT_YEAR]' => e(date('Y')),
-            '[CONTENT]' => $data['content'] ?? '',
+            '[CONTENT]' => '<div class="content-flow">' . ($data['content'] ?? '') . '</div>',
             '[HTML_LANG]' => e((string) ($this->config['site']['language'] ?? 'en')),
             '[HEADER]' => $header,
             '[FOOTER]' => $footer,
         ]);
+
+        $stylesheet = '<link rel="stylesheet" href="' . e(site_page_url($this->config, 'assets/content.css')) . '">';
+        if (! str_contains($html, 'assets/content.css')) {
+            $count = 0;
+            $updated = preg_replace('/<\/head>/i', $stylesheet . '</head>', $html, 1, $count);
+            $html = $count === 1 ? $updated : $stylesheet . $html;
+        }
+
+        return $html;
     }
 }

@@ -31,7 +31,7 @@ if (($saved['content'] ?? null) !== $rawHtml) {
     throw new RuntimeException('Raw page HTML was normalized or changed during storage.');
 }
 
-$imageHtml = '<p>Before</p><img src="/uploads/photo.jpg" alt="Harbor" data-width="50" data-align="center" class="content-image content-image--w-50 content-image--align-center" loading="lazy"><p>After</p>';
+$imageHtml = '<p>Before</p><img src="/uploads/photo.jpg" alt="Harbor" data-width="50" data-align="center" data-wrap="left" class="content-image content-image--w-50 content-image--align-center content-image--wrap-left" loading="lazy"><p>After</p>';
 $imageId = $repository->create([
     'slug' => 'image-layout-test',
     'title' => 'Image layout test',

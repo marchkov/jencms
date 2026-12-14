@@ -15,6 +15,7 @@ Invoke-PhpTest 'tests\migrations-smoke.php'
 Invoke-PhpTest 'tests\system-check-smoke.php'
 Invoke-PhpTest 'tests\session-security-smoke.php'
 Invoke-PhpTest 'tests\content-storage-smoke.php'
+Invoke-PhpTest 'tests\content-flow-smoke.php'
 
 & node --test (Join-Path $projectRoot 'tests\content-image.test.mjs')
 if ($LASTEXITCODE -ne 0) {
