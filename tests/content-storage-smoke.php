@@ -65,6 +65,24 @@ if (($savedCaption['content'] ?? null) !== $captionHtml) {
     throw new RuntimeException('Captioned image HTML was changed during storage.');
 }
 
+$customCaptionHtml = '<figure class="content-figure content-figure--w-25" data-width="25"><img class="photo-frame" src="/uploads/photo.webp" alt="Tramvaj v Brně" loading="lazy"><figcaption>Večer v Brně</figcaption></figure>';
+$customCaptionId = $repository->create([
+    'slug' => 'image-caption-class-test',
+    'title' => 'Image caption class test',
+    'content' => $customCaptionHtml,
+    'keywords' => '',
+    'description' => '',
+    'is_published' => 1,
+    'sort_order' => 0,
+    'created_at' => $now,
+    'updated_at' => $now,
+]);
+$savedCustomCaption = $repository->findById($customCaptionId);
+if (($savedCustomCaption['content'] ?? null) !== $customCaptionHtml) {
+    throw new RuntimeException('Captioned image custom class HTML was changed during storage.');
+}
+
 echo "PASS raw page HTML preservation\n";
 echo "PASS image layout HTML preservation\n";
 echo "PASS captioned image HTML preservation\n";
+echo "PASS captioned image custom class preservation\n";

@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import {
   buildContentFigureAttributes,
   buildContentImageAttributes,
+  captionTextFromHtml,
+  mapTextCaret,
   normalizeCaption,
+  normalizePastedCaption,
   parseContentImageLayout,
   readContentImageLayout,
   readFigureCaption,
@@ -147,16 +150,56 @@ test('captions use a figure and blank captions stay images', () => {
   assert.equal(captioned.tag, 'figure');
   assert.equal(
     captioned.attributes.class,
-    'photo content-figure content-figure--w-50 content-figure--align-center content-figure--wrap-left',
+    'content-figure content-figure--w-50 content-figure--align-center content-figure--wrap-left',
   );
   assert.equal(captioned.attributes['data-width'], '50');
   assert.equal(captioned.attributes['data-wrap'], 'left');
   assert.equal(captioned.caption, 'Evening in Brno');
+  assert.equal(captioned.image.class, 'photo');
   assert.equal(captioned.image.src, '/uploads/photo.jpg');
   assert.equal(captioned.image.alt, 'Harbor');
   assert.equal(Object.hasOwn(captioned.image, 'data-width'), false);
-  assert.equal(Object.hasOwn(captioned.image, 'class'), false);
   assert.equal(Object.hasOwn(captioned.attributes, 'style'), false);
+  assert.equal(buildContentFigureAttributes({ width: '50', extraClass: 'photo' }).class, 'content-figure content-figure--w-50');
+});
+
+test('custom image classes stay on the image and return when the caption is removed', () => {
+  const values = {
+    htmlAttributes: { src: '/uploads/photo.webp', alt: 'Tramvaj v Brně', loading: 'lazy' },
+    layoutWidth: '50',
+    layoutAlign: 'left',
+    layoutWrap: 'left',
+    extraClass: 'photo-frame',
+  };
+  const captioned = serializeContentImage({ ...values, caption: 'Večer v Brně' });
+  assert.equal(captioned.image.class, 'photo-frame');
+  assert.equal(captioned.attributes.class.includes('photo-frame'), false);
+  assert.equal(captioned.attributes['data-width'], '50');
+  assert.equal(captioned.attributes['data-wrap'], 'left');
+
+  const restored = serializeContentImage({ ...values, caption: null });
+  assert.equal(restored.tag, 'img');
+  assert.equal(
+    restored.attributes.class,
+    'photo-frame content-image content-image--w-50 content-image--align-left content-image--wrap-left',
+  );
+  assert.equal(restored.attributes['data-width'], '50');
+  assert.equal(restored.attributes['data-align'], 'left');
+  assert.equal(restored.attributes['data-wrap'], 'left');
+
+  const classOnly = serializeContentImage({
+    htmlAttributes: { src: '/uploads/photo.webp', alt: 'Tramvaj v Brně' },
+    extraClass: 'photo-frame',
+    caption: 'Večer',
+  });
+  assert.equal(classOnly.attributes.class, 'content-figure');
+  assert.equal(classOnly.image.class, 'photo-frame');
+  const classRestored = serializeContentImage({
+    htmlAttributes: { src: '/uploads/photo.webp', alt: 'Tramvaj v Brně' },
+    extraClass: 'photo-frame',
+    caption: null,
+  });
+  assert.equal(classRestored.attributes.class, 'photo-frame');
 });
 
 test('figure classes preserve layout when a caption is removed', () => {
@@ -199,7 +242,73 @@ test('figure classes preserve layout when a caption is removed', () => {
   assert.equal(readFigureCaption(imageOnly), null);
 });
 
+test('custom classes on a saved figure or its image stay with the image', () => {
+  const image = {
+    tagName: 'IMG',
+    getAttribute(name) {
+      if (name === 'class') {
+        return 'rounded';
+      }
+      if (name === 'src') {
+        return '/uploads/photo.webp';
+      }
+      return null;
+    },
+  };
+  const figure = {
+    tagName: 'FIGURE',
+    getAttribute(name) {
+      if (name === 'class') {
+        return 'photo-frame content-figure content-figure--w-25';
+      }
+      if (name === 'data-width') {
+        return '25';
+      }
+      return null;
+    },
+    querySelector(selector) {
+      return selector === 'img' ? image : null;
+    },
+  };
+  const layout = readContentImageLayout(figure);
+  assert.deepEqual(layout, { width: '25', align: null, wrap: null, extraClass: 'rounded photo-frame' });
+  const captioned = serializeContentImage({
+    htmlAttributes: { src: '/uploads/photo.webp', alt: 'Tramvaj v Brně', loading: 'lazy' },
+    layoutWidth: layout.width,
+    extraClass: layout.extraClass,
+    caption: 'Večer v Brně',
+  });
+  assert.equal(captioned.attributes.class, 'content-figure content-figure--w-25');
+  assert.equal(captioned.image.class, 'rounded photo-frame');
+  const removed = serializeContentImage({
+    htmlAttributes: { src: '/uploads/photo.webp', alt: 'Tramvaj v Brně', loading: 'lazy' },
+    layoutWidth: layout.width,
+    extraClass: layout.extraClass,
+    caption: null,
+  });
+  assert.equal(removed.attributes.class, 'rounded photo-frame content-image content-image--w-25');
+});
+
+test('pasted captions stay single-line plain text and caret mapping stays local', () => {
+  assert.equal(normalizePastedCaption('  Večer\n\nv   Brně\t— žluťoučký kůň  '), ' Večer v Brně — žluťoučký kůň ');
+  assert.equal(normalizePastedCaption('ř\u00a0\u00a0ž'), 'ř ž');
+  assert.equal(normalizePastedCaption('ěščřžýáíéúůďťň'), 'ěščřžýáíéúůďťň');
+  assert.equal(captionTextFromHtml('<p><b>Večer</b><br><i>v Brně</i></p><script>alert(1)</script>'), 'Večer v Brně ');
+  assert.equal(captionTextFromHtml('<span style="color:red">Žluťoučký</span> kůň'), 'Žluťoučký kůň');
+  assert.equal(captionTextFromHtml('&quot;&#345;&quot;'), '"ř"');
+  assert.equal(captionTextFromHtml('<b>a</b><b>b</b>').includes('<'), false);
+  assert.equal(mapTextCaret('HelXlo', 'Hello', 4), 3);
+  assert.equal(mapTextCaret('Hello!', 'Hello', 6), 5);
+  assert.equal(mapTextCaret('Hello!', 'Hello', 0), 0);
+  assert.equal(mapTextCaret('abcOLDxyz', 'abcNEWxyz', 6), 6);
+  assert.equal(mapTextCaret('Večer', 'Večer', 3), 3);
+  assert.equal(mapTextCaret('Večer', 'VečerX', 5), 6);
+  assert.equal(mapTextCaret('VečerX', 'Večer', 6), 5);
+  assert.equal(mapTextCaret('abcOLDxyz', 'abcNEWxyz', 3), 3);
+});
+
 test('editor sources expose image layout controls and the built bundle', () => {
+  const entry = fs.readFileSync(path.join(root, 'assets/admin/tiptap-entry.js'), 'utf8');
   const editor = fs.readFileSync(path.join(root, 'public/admin-assets/editor.js'), 'utf8');
   const bundle = fs.readFileSync(path.join(root, 'public/admin-assets/tiptap-v3.30.2.min.js'), 'utf8');
   const contentCss = fs.readFileSync(path.join(root, 'public/assets/content.css'), 'utf8');
@@ -210,6 +319,12 @@ test('editor sources expose image layout controls and the built bundle', () => {
   assert.match(editor, /layoutAlign/);
   assert.match(editor, /layoutWrap/);
   assert.match(editor, /editImageCaption/);
+  assert.match(entry, /normalizePastedCaption/);
+  assert.match(entry, /captionTextFromHtml/);
+  assert.match(entry, /contentImageExtraAttributes/);
+  assert.match(entry, /mapTextCaret/);
+  assert.match(entry, /historyUndo/);
+  assert.match(entry, /historyRedo/);
   assert.match(bundle, /content-image/);
   assert.match(bundle, /content-figure/);
   assert.match(bundle, /figcaption/);

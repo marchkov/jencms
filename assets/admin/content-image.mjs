@@ -142,7 +142,26 @@ export function buildContentImageAttributes(values = {}) {
 }
 
 export function buildContentFigureAttributes(values = {}) {
-  return buildLayoutAttributes('content-figure', values, true);
+  return buildLayoutAttributes('content-figure', { ...values, extraClass: null }, true);
+}
+
+export function contentImageExtraAttributes(extraClass) {
+  const classes = String(extraClass || '').split(/\s+/).filter(Boolean);
+  return classes.length > 0 ? { class: classes.join(' ') } : {};
+}
+
+function mergeExtraClass(first, second) {
+  const seen = new Set();
+  const tokens = [];
+  `${first || ''} ${second || ''}`.split(/\s+/).forEach((token) => {
+    if (!token || seen.has(token)) {
+      return;
+    }
+    seen.add(token);
+    tokens.push(token);
+  });
+
+  return tokens.length > 0 ? tokens.join(' ') : null;
 }
 
 export function normalizeCaption(value) {
@@ -178,7 +197,7 @@ export function readContentImageLayout(element) {
     width: own.width || inner.width,
     align: own.align || inner.align,
     wrap: own.wrap || inner.wrap,
-    extraClass: own.extraClass || inner.extraClass,
+    extraClass: mergeExtraClass(inner.extraClass, own.extraClass),
   };
 }
 
@@ -227,7 +246,72 @@ export function serializeContentImage({
   return {
     tag: 'figure',
     attributes: buildContentFigureAttributes(layout),
-    image: imageAttributes,
+    image: { ...imageAttributes, ...contentImageExtraAttributes(extraClass) },
     caption: captionText,
   };
+}
+
+export function normalizePastedCaption(value) {
+  if (value == null) {
+    return '';
+  }
+
+  return String(value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+}
+
+function decodeCodePoint(code, fallback) {
+  if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) {
+    return fallback;
+  }
+
+  return String.fromCodePoint(code);
+}
+
+export function captionTextFromHtml(value) {
+  const withoutHidden = String(value ?? '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const withBreaks = withoutHidden
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|figcaption)>/gi, '\n');
+  const decoded = withBreaks
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(\d+);/g, (match, digits) => decodeCodePoint(Number(digits), match))
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex) => decodeCodePoint(Number.parseInt(hex, 16), match));
+
+  return normalizePastedCaption(decoded);
+}
+
+export function mapTextCaret(before, after, offset) {
+  const previous = String(before ?? '');
+  const next = String(after ?? '');
+  const point = Math.max(0, Math.min(Number(offset) || 0, previous.length));
+  let start = 0;
+  const limit = Math.min(previous.length, next.length);
+  while (start < limit && previous[start] === next[start]) {
+    start += 1;
+  }
+
+  let end = 0;
+  while (
+    end < previous.length - start
+    && end < next.length - start
+    && previous[previous.length - 1 - end] === next[next.length - 1 - end]
+  ) {
+    end += 1;
+  }
+
+  const previousEnd = previous.length - end;
+  const nextEnd = next.length - end;
+  if (point < start || (point === start && previousEnd > start)) {
+    return point;
+  }
+  if (point >= previousEnd) {
+    return nextEnd + (point - previousEnd);
+  }
+
+  return nextEnd;
 }
