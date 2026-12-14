@@ -32,9 +32,11 @@ final class PageController
             return;
         }
 
-        $content = $page['content'];
+        $content = (string) $page['content'];
         if ($slug === $this->config['site']['homepage_slug']) {
             $content = $this->injectHomeNewsSection($content);
+        } else {
+            $content = wrap_rich_text($content);
         }
 
         echo $this->template->render([

@@ -61,7 +61,7 @@ final class PostController
             'title' => $post['title'] . ' :: ' . $this->config['site']['name'],
             'keywords' => $post['keywords'] ?: get_default_meta($this->config, 'default_keywords'),
             'description' => $post['description'] ?: get_default_meta($this->config, 'default_description'),
-            'content' => $post['content'],
+            'content' => wrap_rich_text((string) $post['content']),
         ]);
     }
 

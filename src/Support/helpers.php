@@ -7,6 +7,11 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function wrap_rich_text(string $html): string
+{
+    return '<div class="content-flow">' . $html . '</div>';
+}
+
 function get_current_page(): int
 {
     $page = isset($_GET['page']) ? (int) $_GET['page'] : 1;

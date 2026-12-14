@@ -10,6 +10,7 @@
     <div>
       <h3>Content and metadata</h3>
       <p><code>[HEADER]</code> <code>[CONTENT]</code> <code>[FOOTER]</code></p>
+      <p><code>[CONTENT_STYLES]</code> shared content stylesheet. Place it once in the document head.</p>
       <p><code>[PAGE_TITLE]</code> <code>[META_KEYWORDS]</code> <code>[META_DESCRIPTION]</code></p>
     </div>
     <div>

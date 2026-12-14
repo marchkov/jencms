@@ -132,11 +132,14 @@ test('editor sources expose image layout controls and the built bundle', () => {
   assert.match(bundle, /data-width/);
   assert.match(bundle, /data-align/);
   assert.match(bundle, /data-wrap/);
-  assert.match(contentCss, /\.content-image--w-50/);
-  assert.match(contentCss, /\.content-image--align-right/);
-  assert.match(contentCss, /\.content-image--wrap-left/);
-  assert.match(contentCss, /\.content-image--wrap-right/);
+  assert.match(contentCss, /\.content-flow\s+img\.content-image--w-50/);
+  assert.match(contentCss, /\.content-flow\s+img\.content-image--align-right/);
+  assert.match(contentCss, /\.content-flow\s+img\.content-image\.content-image--wrap-left/);
+  assert.match(contentCss, /\.content-flow\s+img\.content-image\.content-image--wrap-right/);
+  assert.match(contentCss, /\.content-flow\s+:is\(h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, hr, table\)/);
   assert.match(contentCss, /max-width:\s*640px/);
+  assert.doesNotMatch(contentCss, /(^|\n)img\.content-image/);
+  assert.doesNotMatch(contentCss, /(^|\n):is\(h1/);
   assert.match(editorCss, /content-image--wrap-left/);
   assert.match(editorCss, /min-width:\s*641px/);
 });

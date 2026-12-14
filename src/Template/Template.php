@@ -27,6 +27,7 @@ final class Template
         $bodyClass = trim((string) ($data['body_class'] ?? 'page-default'));
         $header = $data['header'] ?? '<a class="site-brand" href="' . e($siteUrl . '/') . '">' . e($this->config['site']['name']) . '</a>';
         $footer = $data['footer'] ?? '<p>Powered by JenCMS.</p>';
+        $stylesheet = '<link rel="stylesheet" href="' . e(site_page_url($this->config, 'assets/content.css')) . '">';
 
         $html = strtr($template, [
             '[PAGE_TITLE]' => e($data['title'] ?? $this->config['site']['name']),
@@ -40,19 +41,27 @@ final class Template
             '[ADMIN_URL]' => e(admin_path($this->config)),
             '[BODY_CLASS]' => e($bodyClass !== '' ? $bodyClass : 'page-default'),
             '[CURRENT_YEAR]' => e(date('Y')),
-            '[CONTENT]' => '<div class="content-flow">' . ($data['content'] ?? '') . '</div>',
+            '[CONTENT]' => (string) ($data['content'] ?? ''),
+            '[CONTENT_STYLES]' => $stylesheet,
             '[HTML_LANG]' => e((string) ($this->config['site']['language'] ?? 'en')),
             '[HEADER]' => $header,
             '[FOOTER]' => $footer,
         ]);
 
-        $stylesheet = '<link rel="stylesheet" href="' . e(site_page_url($this->config, 'assets/content.css')) . '">';
-        if (! str_contains($html, 'assets/content.css')) {
-            $count = 0;
-            $updated = preg_replace('/<\/head>/i', $stylesheet . '</head>', $html, 1, $count);
-            $html = $count === 1 ? $updated : $stylesheet . $html;
+        if (! str_contains($template, '[CONTENT_STYLES]') && ! str_contains($html, 'assets/content.css')) {
+            $html = $this->insertBeforeHeadClose($html, $stylesheet);
         }
 
         return $html;
+    }
+
+    private function insertBeforeHeadClose(string $html, string $stylesheet): string
+    {
+        $position = stripos($html, '</head>');
+        if ($position === false) {
+            return $stylesheet . $html;
+        }
+
+        return substr($html, 0, $position) . $stylesheet . substr($html, $position);
     }
 }
