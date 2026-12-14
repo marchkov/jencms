@@ -121,6 +121,7 @@ function initializeTiptap(textarea) {
       imageToolbarButton('Wrap right', 'Wrap text around the left side of the image', 'wrap', 'right', 'wrap'),
     ]),
     imageToolbarGroup('Image actions', [
+      imageToolbarButton('Caption', 'Add or edit the caption. Clear the caption to remove it', 'caption'),
       imageToolbarButton('Alt', 'Edit alternative text', 'alt'),
       imageToolbarButton('Replace', 'Replace image', 'replace'),
       imageToolbarButton('Remove', 'Remove image', 'remove'),
@@ -172,9 +173,13 @@ function initializeTiptap(textarea) {
       attributes: {
         'aria-label': textarea.getAttribute('aria-label') || 'Content editor',
       },
-      handleClickOn(view, pos, node, nodePos, event, direct) {
-        if (!direct || node.type.name !== 'image' || typeof NodeSelection === 'undefined') {
+      handleClickOn(view, pos, node, nodePos, event) {
+        if (node.type.name !== 'image' || typeof NodeSelection === 'undefined') {
           return false;
+        }
+
+        if (event.target instanceof Element && event.target.closest('figcaption')) {
+          return true;
         }
 
         view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
@@ -200,6 +205,7 @@ function initializeTiptap(textarea) {
     shell.classList.toggle('is-source', sourceMode);
 
     if (sourceMode) {
+      commitCaptionEditor();
       textarea.value = editor.getHTML();
       textarea.focus();
     } else {
@@ -234,7 +240,9 @@ function initializeTiptap(textarea) {
   function positionImageToolbar() {
     const selection = editor.state.selection;
     const dom = editor.view.nodeDOM(selection.from);
-    const image = dom instanceof HTMLImageElement ? dom : dom?.querySelector?.('img');
+    const image = dom instanceof HTMLElement && dom.matches('figure')
+      ? dom
+      : (dom instanceof HTMLImageElement ? dom : dom?.querySelector?.('img'));
     if (!image) {
       imageToolbar.hidden = true;
       return;
@@ -296,6 +304,10 @@ function initializeTiptap(textarea) {
       button.classList.toggle('is-active', pressed);
       button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
     });
+    const captionButton = imageToolbar.querySelector('button[data-image-action="caption"]');
+    const hasCaption = Boolean(String(node.attrs.caption ?? '').trim());
+    captionButton?.classList.toggle('is-active', hasCaption);
+    captionButton?.setAttribute('aria-pressed', hasCaption ? 'true' : 'false');
     positionImageToolbar();
   }
 
@@ -317,6 +329,36 @@ function initializeTiptap(textarea) {
     }
 
     editor.chain().focus().setNodeSelection(imagePos).updateAttributes('image', { alt: next.trim() }).run();
+  }
+
+  function commitCaptionEditor() {
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.matches('figcaption') && surface.contains(field)) {
+      field.blur();
+    }
+  }
+
+  function editImageCaption() {
+    const imagePos = editor.state.selection.from;
+    const attrs = editor.getAttributes('image');
+    if (attrs.caption == null) {
+      editor.chain().setNodeSelection(imagePos).updateAttributes('image', { caption: '' }).run();
+    }
+
+    window.requestAnimationFrame(() => {
+      const dom = editor.view.nodeDOM(imagePos);
+      const field = dom instanceof Element ? dom.querySelector('figcaption') : null;
+      if (!(field instanceof HTMLElement)) {
+        return;
+      }
+      field.focus();
+      const range = document.createRange();
+      range.selectNodeContents(field);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
   }
 
   function openImagePicker(mode = 'insert') {
@@ -550,6 +592,11 @@ function initializeTiptap(textarea) {
       return;
     }
 
+    if (action === 'caption') {
+      editImageCaption();
+      return;
+    }
+
     if (action === 'replace') {
       openImagePicker('replace');
       return;
@@ -627,6 +674,7 @@ function initializeTiptap(textarea) {
   });
 
   textarea.form?.addEventListener('submit', () => {
+    commitCaptionEditor();
     if (!sourceMode && visualContentChanged) {
       textarea.value = editor.getHTML();
     }

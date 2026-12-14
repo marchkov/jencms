@@ -20,7 +20,8 @@
 .editor-surface .tiptap pre { overflow-x: auto; padding: 12px; background: #222; color: #fff; }
 .editor-surface .tiptap hr { margin: 24px 0; border: 0; border-top: 1px solid #aaa; }
 .editor-surface .tiptap img { display: block; max-width: 100%; height: auto; margin: 20px auto; border-radius: 8px; }
-.editor-surface .tiptap img.ProseMirror-selectednode { outline: 2px solid #5149cf; outline-offset: 3px; }
+.editor-surface .tiptap img.ProseMirror-selectednode,
+.editor-surface .tiptap figure.ProseMirror-selectednode { outline: 2px solid #5149cf; outline-offset: 3px; }
 .editor-surface .tiptap img.content-image--w-25 { width: 25%; }
 .editor-surface .tiptap img.content-image--w-50 { width: 50%; }
 .editor-surface .tiptap img.content-image--w-75 { width: 75%; }
@@ -30,14 +31,29 @@
 .editor-surface .tiptap img.content-image--align-center { margin-left: auto; margin-right: auto; }
 .editor-surface .tiptap img.content-image--align-right { margin-left: auto; margin-right: 0; }
 .editor-surface .tiptap img.content-image.content-image--wrap-none { float: none; clear: both; }
-.editor-surface .tiptap :is(h2, h3, h4, ul, ol, blockquote, pre, hr) { clear: both; }
+.editor-surface .tiptap figure.content-figure { display: block; max-width: 100%; clear: both; margin: 1.25rem 0; }
+.editor-surface .tiptap figure.content-figure img { width: 100%; max-width: 100%; height: auto; margin: 0; }
+.editor-surface .tiptap figure.content-figure--w-25 { width: 25%; }
+.editor-surface .tiptap figure.content-figure--w-50 { width: 50%; }
+.editor-surface .tiptap figure.content-figure--w-75 { width: 75%; }
+.editor-surface .tiptap figure.content-figure--w-100 { width: 100%; }
+.editor-surface .tiptap figure.content-figure--align-left { margin-left: 0; margin-right: auto; }
+.editor-surface .tiptap figure.content-figure--align-center { margin-left: auto; margin-right: auto; }
+.editor-surface .tiptap figure.content-figure--align-right { margin-left: auto; margin-right: 0; }
+.editor-surface .tiptap figure.content-figure figcaption { margin-top: 0.45rem; color: #5c6570; font-size: 0.875rem; line-height: 1.45; overflow-wrap: anywhere; outline: none; cursor: text; }
+.editor-surface .tiptap figure.content-figure figcaption[data-empty="true"]::before { content: attr(data-placeholder); color: #98a0aa; }
+.editor-surface .tiptap :is(h2, h3, h4, ul, ol, blockquote, pre, hr, figure) { clear: both; }
 @media (min-width: 641px) {
   .editor-surface .tiptap img.content-image.content-image--wrap-left { float: left; clear: both; margin: 0.25rem 1.25rem 0.85rem 0; }
   .editor-surface .tiptap img.content-image.content-image--wrap-right { float: right; clear: both; margin: 0.25rem 0 0.85rem 1.25rem; }
+  .editor-surface .tiptap figure.content-figure.content-figure--wrap-left { float: left; clear: both; margin: 0.25rem 1.25rem 0.85rem 0; }
+  .editor-surface .tiptap figure.content-figure.content-figure--wrap-right { float: right; clear: both; margin: 0.25rem 0 0.85rem 1.25rem; }
 }
 @media (max-width: 640px) {
   .editor-surface .tiptap img.content-image.content-image--wrap-left,
-  .editor-surface .tiptap img.content-image.content-image--wrap-right { float: none; clear: both; max-width: 100%; }
+  .editor-surface .tiptap img.content-image.content-image--wrap-right,
+  .editor-surface .tiptap figure.content-figure.content-figure--wrap-left,
+  .editor-surface .tiptap figure.content-figure.content-figure--wrap-right { float: none; clear: both; max-width: 100%; }
 }
 .editor-image-toolbar { position: absolute; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 6px; border: 1px solid #e3e4e8; border-radius: 12px; background: #fff; box-shadow: 0 10px 28px rgba(28, 31, 39, .14); }
 .editor-image-toolbar[hidden] { display: none; }

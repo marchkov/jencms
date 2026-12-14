@@ -48,5 +48,23 @@ if (($savedImage['content'] ?? null) !== $imageHtml) {
     throw new RuntimeException('Image layout HTML was changed during storage.');
 }
 
+$captionHtml = '<figure class="content-figure content-figure--w-50 content-figure--wrap-left" data-width="50" data-wrap="left"><img src="/uploads/photo.webp" alt="Tramvaj v Brně" loading="lazy"><figcaption>Večer v Brně</figcaption></figure>';
+$captionId = $repository->create([
+    'slug' => 'image-caption-test',
+    'title' => 'Image caption test',
+    'content' => $captionHtml,
+    'keywords' => '',
+    'description' => '',
+    'is_published' => 1,
+    'sort_order' => 0,
+    'created_at' => $now,
+    'updated_at' => $now,
+]);
+$savedCaption = $repository->findById($captionId);
+if (($savedCaption['content'] ?? null) !== $captionHtml) {
+    throw new RuntimeException('Captioned image HTML was changed during storage.');
+}
+
 echo "PASS raw page HTML preservation\n";
 echo "PASS image layout HTML preservation\n";
+echo "PASS captioned image HTML preservation\n";

@@ -1,9 +1,9 @@
 const WIDTHS = new Set(['25', '50', '75', '100']);
 const ALIGNS = new Set(['left', 'center', 'right']);
 const WRAPS = new Set(['none', 'left', 'right']);
-const WIDTH_CLASS = /^content-image--w-(25|50|75|100)$/;
-const ALIGN_CLASS = /^content-image--align-(left|center|right)$/;
-const WRAP_CLASS = /^content-image--wrap-(none|left|right)$/;
+const WIDTH_CLASS = /^content-(?:image|figure)--w-(25|50|75|100)$/;
+const ALIGN_CLASS = /^content-(?:image|figure)--align-(left|center|right)$/;
+const WRAP_CLASS = /^content-(?:image|figure)--wrap-(none|left|right)$/;
 
 function normalizeWidth(value) {
   if (value == null) {
@@ -80,7 +80,12 @@ export function parseContentImageLayout(source) {
       return;
     }
 
-    if (token === 'content-image' || token.startsWith('content-image--')) {
+    if (
+      token === 'content-image'
+      || token === 'content-figure'
+      || token.startsWith('content-image--')
+      || token.startsWith('content-figure--')
+    ) {
       return;
     }
 
@@ -95,23 +100,23 @@ export function parseContentImageLayout(source) {
   };
 }
 
-export function buildContentImageAttributes({ width = null, align = null, wrap = null, extraClass = null } = {}) {
+function buildLayoutAttributes(baseClass, { width = null, align = null, wrap = null, extraClass = null } = {}, always = false) {
   const normalizedWidth = normalizeWidth(width);
   const normalizedAlign = normalizeAlign(align);
   const normalizedWrap = normalizeWrap(wrap);
   const classes = String(extraClass || '').split(/\s+/).filter(Boolean);
   const hasLayout = Boolean(normalizedWidth || normalizedAlign || normalizedWrap);
 
-  if (hasLayout) {
-    classes.push('content-image');
+  if (hasLayout || always) {
+    classes.push(baseClass);
     if (normalizedWidth) {
-      classes.push(`content-image--w-${normalizedWidth}`);
+      classes.push(`${baseClass}--w-${normalizedWidth}`);
     }
     if (normalizedAlign) {
-      classes.push(`content-image--align-${normalizedAlign}`);
+      classes.push(`${baseClass}--align-${normalizedAlign}`);
     }
     if (normalizedWrap) {
-      classes.push(`content-image--wrap-${normalizedWrap}`);
+      classes.push(`${baseClass}--wrap-${normalizedWrap}`);
     }
   }
 
@@ -130,4 +135,99 @@ export function buildContentImageAttributes({ width = null, align = null, wrap =
   }
 
   return attributes;
+}
+
+export function buildContentImageAttributes(values = {}) {
+  return buildLayoutAttributes('content-image', values, false);
+}
+
+export function buildContentFigureAttributes(values = {}) {
+  return buildLayoutAttributes('content-figure', values, true);
+}
+
+export function normalizeCaption(value) {
+  if (value == null) {
+    return null;
+  }
+
+  const text = String(value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  return text === '' ? null : text;
+}
+
+function isFigureElement(element) {
+  return String(element?.tagName || '').toLowerCase() === 'figure';
+}
+
+export function contentImageElement(element) {
+  if (isFigureElement(element) && typeof element.querySelector === 'function') {
+    return element.querySelector('img') || element;
+  }
+
+  return element;
+}
+
+export function readContentImageLayout(element) {
+  const own = parseContentImageLayout(element);
+  const image = contentImageElement(element);
+  if (!image || image === element) {
+    return own;
+  }
+
+  const inner = parseContentImageLayout(image);
+  return {
+    width: own.width || inner.width,
+    align: own.align || inner.align,
+    wrap: own.wrap || inner.wrap,
+    extraClass: own.extraClass || inner.extraClass,
+  };
+}
+
+export function readFigureCaption(element) {
+  if (!isFigureElement(element) || typeof element.querySelector !== 'function') {
+    return null;
+  }
+
+  const caption = element.querySelector('figcaption');
+  return caption ? normalizeCaption(caption.textContent) : null;
+}
+
+function omitLayoutAttributes(attributes) {
+  const copy = { ...attributes };
+  delete copy.class;
+  delete copy['data-width'];
+  delete copy['data-align'];
+  delete copy['data-wrap'];
+  return copy;
+}
+
+export function serializeContentImage({
+  htmlAttributes = {},
+  layoutWidth = null,
+  layoutAlign = null,
+  layoutWrap = null,
+  extraClass = null,
+  caption = null,
+} = {}) {
+  const layout = {
+    width: layoutWidth,
+    align: layoutAlign,
+    wrap: layoutWrap,
+    extraClass,
+  };
+  const captionText = normalizeCaption(caption);
+  const imageAttributes = omitLayoutAttributes(htmlAttributes);
+
+  if (captionText == null) {
+    return {
+      tag: 'img',
+      attributes: { ...imageAttributes, ...buildContentImageAttributes(layout) },
+    };
+  }
+
+  return {
+    tag: 'figure',
+    attributes: buildContentFigureAttributes(layout),
+    image: imageAttributes,
+    caption: captionText,
+  };
 }
