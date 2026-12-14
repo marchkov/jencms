@@ -1,4 +1,4 @@
-﻿.editor-shell { overflow: hidden; border: 1px solid #e3e4e8; border-radius: 16px; background: #fff; box-shadow: 0 8px 26px rgba(28, 31, 39, .06); }
+﻿.editor-shell { position: relative; overflow: hidden; border: 1px solid #e3e4e8; border-radius: 16px; background: #fff; box-shadow: 0 8px 26px rgba(28, 31, 39, .06); }
 .editor-shell:focus-within { border-color: #c9cbd3; box-shadow: 0 0 0 3px rgba(96, 92, 221, .1), 0 12px 32px rgba(28, 31, 39, .08); }
 .editor-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px 10px; border-bottom: 1px solid #ececf0; background: #f8f8fa; }
 .editor-toolbar__group { display: flex; align-items: center; gap: 3px; padding-right: 7px; border-right: 1px solid #dedfe4; }
@@ -20,6 +20,23 @@
 .editor-surface .tiptap pre { overflow-x: auto; padding: 12px; background: #222; color: #fff; }
 .editor-surface .tiptap hr { margin: 24px 0; border: 0; border-top: 1px solid #aaa; }
 .editor-surface .tiptap img { display: block; max-width: 100%; height: auto; margin: 20px auto; border-radius: 8px; }
+.editor-surface .tiptap img.ProseMirror-selectednode { outline: 2px solid #5149cf; outline-offset: 3px; }
+.editor-surface .tiptap img.content-image--w-25 { width: 25%; }
+.editor-surface .tiptap img.content-image--w-50 { width: 50%; }
+.editor-surface .tiptap img.content-image--w-75 { width: 75%; }
+.editor-surface .tiptap img.content-image--w-100 { width: 100%; }
+.editor-surface .tiptap img.content-image:not([class*="content-image--align-"]) { margin-left: 0; margin-right: auto; }
+.editor-surface .tiptap img.content-image--align-left { margin-left: 0; margin-right: auto; }
+.editor-surface .tiptap img.content-image--align-center { margin-left: auto; margin-right: auto; }
+.editor-surface .tiptap img.content-image--align-right { margin-left: auto; margin-right: 0; }
+.editor-image-toolbar { position: absolute; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 6px; border: 1px solid #e3e4e8; border-radius: 12px; background: #fff; box-shadow: 0 10px 28px rgba(28, 31, 39, .14); }
+.editor-image-toolbar[hidden] { display: none; }
+.editor-image-toolbar__group { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.editor-image-toolbar__group + .editor-image-toolbar__group { padding-left: 6px; border-left: 1px solid #dedfe4; }
+.editor-image-toolbar button { min-width: 40px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #4c4d55; font: inherit; font-size: 13px; font-weight: 600; line-height: 1; }
+.editor-image-toolbar button:hover { background: #ececf2; color: #202127; }
+.editor-image-toolbar button.is-active { background: #e8e7ff; color: #5149cf; }
+.editor-image-toolbar button:focus-visible { outline: 2px solid #5149cf; outline-offset: 1px; }
 .editor-image-dialog { width: min(680px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: #fff; color: #27282d; box-shadow: 0 24px 80px rgba(18, 20, 28, .28); }
 .editor-image-dialog::backdrop { background: rgba(24, 26, 34, .48); }
 .editor-image-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid #e6e7eb; }
@@ -49,4 +66,5 @@ body.has-fullscreen-editor { overflow: hidden; }
   .editor-surface { min-height: 280px; padding: 20px 16px; }
   .editor-surface .tiptap { min-height: 240px; }
   .editor-toolbar { position: static; }
+  .editor-image-toolbar:not([hidden]) { position: static; max-width: none; border-right: 0; border-left: 0; border-radius: 0; box-shadow: none; }
 }

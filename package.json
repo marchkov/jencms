@@ -2,7 +2,8 @@
   "name": "jencms-admin-editor",
   "private": true,
   "scripts": {
-    "build:editor": "esbuild assets/admin/tiptap-entry.js --bundle --minify --target=es2020 --outfile=public/admin-assets/tiptap-v3.30.2.min.js"
+    "build:editor": "esbuild assets/admin/tiptap-entry.js --bundle --minify --target=es2020 --outfile=public/admin-assets/tiptap-v3.30.2.min.js",
+    "test:images": "node --test tests/content-image.test.mjs"
   },
   "dependencies": {
     "@tiptap/core": "3.30.2",

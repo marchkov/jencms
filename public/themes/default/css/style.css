@@ -37,7 +37,24 @@ a {
 
 img {
   max-width: 100%;
+  height: auto;
 }
+
+img.content-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+img.content-image--w-25 { width: 25%; }
+img.content-image--w-50 { width: 50%; }
+img.content-image--w-75 { width: 75%; }
+img.content-image--w-100 { width: 100%; }
+img.content-image--align-left { margin-left: 0; margin-right: auto; }
+img.content-image--align-center { margin-left: auto; margin-right: auto; }
+img.content-image--align-right { margin-left: auto; margin-right: 0; }
 
 .site-shell {
   min-height: 100vh;

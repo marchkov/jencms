@@ -1,4 +1,4 @@
-﻿const { Editor, Image: ImageExtension, StarterKit } = window.JenCmsTiptap || {};
+﻿const { Editor, Image: ImageExtension, StarterKit, NodeSelection } = window.JenCmsTiptap || {};
 
 const editorInstances = [];
 let hasUnsavedEditorChanges = false;
@@ -70,9 +70,62 @@ function initializeTiptap(textarea) {
     [['HTML', 'Edit HTML source', 'source'], ['Full', 'Toggle fullscreen', 'fullscreen']],
   ].forEach((items) => toolbar.appendChild(toolbarGroup(items)));
 
+  const imageToolbar = document.createElement('div');
+  imageToolbar.className = 'editor-image-toolbar';
+  imageToolbar.setAttribute('role', 'toolbar');
+  imageToolbar.setAttribute('aria-label', 'Image settings');
+  imageToolbar.hidden = true;
+
+  function imageToolbarGroup(label, buttons) {
+    const group = document.createElement('div');
+    group.className = 'editor-image-toolbar__group';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    buttons.forEach((button) => group.appendChild(button));
+    return group;
+  }
+
+  function imageToolbarButton(label, title, action, value, group) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.dataset.imageAction = action;
+    if (value) {
+      button.dataset.imageValue = value;
+    }
+    if (group) {
+      button.dataset.imageGroup = group;
+      button.setAttribute('aria-pressed', 'false');
+    }
+    return button;
+  }
+
+  imageToolbar.append(
+    imageToolbarGroup('Image width', [
+      imageToolbarButton('25%', 'Set image width to 25 percent', 'width', '25', 'width'),
+      imageToolbarButton('50%', 'Set image width to 50 percent', 'width', '50', 'width'),
+      imageToolbarButton('75%', 'Set image width to 75 percent', 'width', '75', 'width'),
+      imageToolbarButton('100%', 'Set image width to 100 percent', 'width', '100', 'width'),
+      imageToolbarButton('Default', 'Reset image width', 'width', 'reset', 'width'),
+    ]),
+    imageToolbarGroup('Alignment', [
+      imageToolbarButton('Left', 'Align image left', 'align', 'left', 'align'),
+      imageToolbarButton('Center', 'Align image center', 'align', 'center', 'align'),
+      imageToolbarButton('Right', 'Align image right', 'align', 'right', 'align'),
+    ]),
+    imageToolbarGroup('Image actions', [
+      imageToolbarButton('Alt', 'Edit alternative text', 'alt'),
+      imageToolbarButton('Replace', 'Replace image', 'replace'),
+      imageToolbarButton('Remove', 'Remove image', 'remove'),
+    ]),
+  );
+
   const surface = document.createElement('div');
   surface.className = 'editor-surface';
   shell.appendChild(toolbar);
+  shell.appendChild(imageToolbar);
   shell.appendChild(surface);
   textarea.parentNode.insertBefore(shell, textarea);
   shell.appendChild(textarea);
@@ -113,6 +166,14 @@ function initializeTiptap(textarea) {
     editorProps: {
       attributes: {
         'aria-label': textarea.getAttribute('aria-label') || 'Content editor',
+      },
+      handleClickOn(view, pos, node, nodePos, event, direct) {
+        if (!direct || node.type.name !== 'image' || typeof NodeSelection === 'undefined') {
+          return false;
+        }
+
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+        return true;
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
@@ -160,10 +221,98 @@ function initializeTiptap(textarea) {
     editor.chain().focus().extendMarkRange('link').setLink({ href: href.trim() }).run();
   }
 
-  function openImagePicker() {
+  function selectedImageNode() {
+    const selection = editor.state.selection;
+    return selection?.node?.type?.name === 'image' ? selection.node : null;
+  }
+
+  function positionImageToolbar() {
+    const selection = editor.state.selection;
+    const dom = editor.view.nodeDOM(selection.from);
+    const image = dom instanceof HTMLImageElement ? dom : dom?.querySelector?.('img');
+    if (!image) {
+      imageToolbar.hidden = true;
+      return;
+    }
+
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      imageToolbar.hidden = false;
+      imageToolbar.style.top = '';
+      imageToolbar.style.left = '';
+      return;
+    }
+
+    const surfaceRect = surface.getBoundingClientRect();
+    const imageRect = image.getBoundingClientRect();
+    if (imageRect.bottom < surfaceRect.top || imageRect.top > surfaceRect.bottom) {
+      imageToolbar.hidden = true;
+      return;
+    }
+
+    imageToolbar.hidden = false;
+    const shellRect = shell.getBoundingClientRect();
+    const toolbarHeight = imageToolbar.offsetHeight;
+    const toolbarWidth = imageToolbar.offsetWidth;
+    const chrome = toolbar.offsetHeight;
+    let top = imageRect.top - shellRect.top - toolbarHeight - 8;
+    if (top < chrome + 8) {
+      top = imageRect.bottom - shellRect.top + 8;
+    }
+    const maxTop = Math.max(chrome + 8, shell.clientHeight - toolbarHeight - 8);
+    top = Math.max(chrome + 8, Math.min(top, maxTop));
+    const maxLeft = Math.max(8, shell.clientWidth - toolbarWidth - 8);
+    const left = Math.max(8, Math.min(imageRect.left - shellRect.left, maxLeft));
+    imageToolbar.style.top = `${Math.round(top)}px`;
+    imageToolbar.style.left = `${Math.round(left)}px`;
+  }
+
+  function syncImageToolbar() {
+    const node = selectedImageNode();
+    const show = !sourceMode && Boolean(node);
+    imageToolbar.hidden = !show;
+    if (!show) {
+      return;
+    }
+
+    const width = node.attrs.layoutWidth || '';
+    const align = node.attrs.layoutAlign || '';
+    imageToolbar.querySelectorAll('button[data-image-group]').forEach((button) => {
+      const pressed = button.dataset.imageGroup === 'width'
+        ? (button.dataset.imageValue === 'reset' ? width === '' : width === button.dataset.imageValue)
+        : align === button.dataset.imageValue;
+      button.classList.toggle('is-active', pressed);
+      button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    });
+    positionImageToolbar();
+  }
+
+  function applyImageWidth(value) {
+    const attributes = { layoutWidth: value === 'reset' ? null : value };
+    if (value !== 'reset') {
+      attributes.width = null;
+      attributes.height = null;
+    }
+    editor.chain().focus().updateAttributes('image', attributes).run();
+  }
+
+  function editImageAlt() {
+    const imagePos = editor.state.selection.from;
+    const current = editor.getAttributes('image').alt || '';
+    const next = window.prompt('Alternative text', current);
+    if (next === null) {
+      return;
+    }
+
+    editor.chain().focus().setNodeSelection(imagePos).updateAttributes('image', { alt: next.trim() }).run();
+  }
+
+  function openImagePicker(mode = 'insert') {
+    const replacing = mode === 'replace';
+    const imagePos = replacing ? editor.state.selection.from : null;
+    const currentImage = replacing ? editor.getAttributes('image') : null;
     const dialog = document.createElement('dialog');
     dialog.className = 'editor-image-dialog';
-    dialog.innerHTML = '<div class="editor-image-dialog__header"><h3>Insert image</h3><button type="button" class="editor-image-dialog__close" aria-label="Close">Ã—</button></div>' +
+    dialog.innerHTML = '<div class="editor-image-dialog__header"><h3 class="js-image-dialog-title">Insert image</h3><button type="button" class="editor-image-dialog__close" aria-label="Close">&times;</button></div>' +
       '<div class="editor-image-dialog__body">' +
         '<div class="editor-image-dialog__upload"><input type="file" class="js-image-file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"><button type="button" class="js-image-upload">Upload</button></div>' +
         '<div class="editor-image-dialog__status js-image-upload-status" aria-live="polite"></div>' +
@@ -175,6 +324,12 @@ function initializeTiptap(textarea) {
 
     const urlInput = dialog.querySelector('.js-image-url');
     const altInput = dialog.querySelector('.js-image-alt');
+    dialog.querySelector('.js-image-dialog-title').textContent = replacing ? 'Replace image' : 'Insert image';
+    dialog.querySelector('.js-image-insert').textContent = replacing ? 'Replace image' : 'Insert image';
+    if (currentImage) {
+      urlInput.value = currentImage.src || '';
+      altInput.value = currentImage.alt || '';
+    }
     const grid = dialog.querySelector('.editor-image-dialog__grid');
     const fileInput = dialog.querySelector('.js-image-file');
     const uploadButton = dialog.querySelector('.js-image-upload');
@@ -282,7 +437,11 @@ function initializeTiptap(textarea) {
         urlInput.focus();
         return;
       }
-      editor.chain().focus().setImage({ src, alt: altInput.value.trim() }).run();
+      if (replacing) {
+        editor.chain().focus().setNodeSelection(imagePos).updateAttributes('image', { src, alt: altInput.value.trim() }).run();
+      } else {
+        editor.chain().focus().setImage({ src, alt: altInput.value.trim() }).run();
+      }
       closeDialog();
     });
 
@@ -307,7 +466,7 @@ function initializeTiptap(textarea) {
       blockquote: () => chain.toggleBlockquote().run(),
       horizontalRule: () => chain.setHorizontalRule().run(),
       link: editLink,
-      image: openImagePicker,
+      image: () => openImagePicker('insert'),
       unlink: () => chain.extendMarkRange('link').unsetLink().run(),
       undo: () => chain.undo().run(),
       redo: () => chain.redo().run(),
@@ -350,6 +509,37 @@ function initializeTiptap(textarea) {
       button.setAttribute('aria-pressed', active[command] ? 'true' : 'false');
       button.disabled = sourceMode && command !== 'source' && command !== 'fullscreen';
     });
+    syncImageToolbar();
+  }
+
+  function runImageAction(action, value) {
+    if (!selectedImageNode()) {
+      return;
+    }
+
+    if (action === 'width') {
+      applyImageWidth(value);
+      return;
+    }
+
+    if (action === 'align') {
+      editor.chain().focus().updateAttributes('image', { layoutAlign: value }).run();
+      return;
+    }
+
+    if (action === 'alt') {
+      editImageAlt();
+      return;
+    }
+
+    if (action === 'replace') {
+      openImagePicker('replace');
+      return;
+    }
+
+    if (action === 'remove') {
+      editor.chain().focus().deleteSelection().run();
+    }
   }
 
   toolbar.addEventListener('mousedown', (event) => event.preventDefault());
@@ -357,6 +547,57 @@ function initializeTiptap(textarea) {
     const button = event.target.closest('button[data-command]');
     if (button) {
       runCommand(button.dataset.command);
+    }
+  });
+
+  imageToolbar.addEventListener('mousedown', (event) => event.preventDefault());
+  imageToolbar.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-image-action]');
+    if (!button) {
+      return;
+    }
+
+    runImageAction(button.dataset.imageAction, button.dataset.imageValue || '');
+    updateToolbar();
+  });
+  imageToolbar.addEventListener('keydown', (event) => {
+    const buttons = [...imageToolbar.querySelectorAll('button')];
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0) {
+      return;
+    }
+
+    let next = null;
+    if (event.key === 'ArrowRight') {
+      next = buttons[(index + 1) % buttons.length];
+    } else if (event.key === 'ArrowLeft') {
+      next = buttons[(index - 1 + buttons.length) % buttons.length];
+    } else if (event.key === 'Home') {
+      next = buttons[0];
+    } else if (event.key === 'End') {
+      next = buttons[buttons.length - 1];
+    }
+
+    if (!next) {
+      return;
+    }
+
+    event.preventDefault();
+    next.focus();
+  });
+  surface.addEventListener('scroll', () => {
+    if (!imageToolbar.hidden) {
+      positionImageToolbar();
+    }
+  });
+  surface.addEventListener('load', (event) => {
+    if (event.target instanceof HTMLImageElement && !imageToolbar.hidden) {
+      positionImageToolbar();
+    }
+  }, true);
+  window.addEventListener('resize', () => {
+    if (!imageToolbar.hidden) {
+      positionImageToolbar();
     }
   });
 

@@ -31,4 +31,22 @@ if (($saved['content'] ?? null) !== $rawHtml) {
     throw new RuntimeException('Raw page HTML was normalized or changed during storage.');
 }
 
+$imageHtml = '<p>Before</p><img src="/uploads/photo.jpg" alt="Harbor" data-width="50" data-align="center" class="content-image content-image--w-50 content-image--align-center" loading="lazy"><p>After</p>';
+$imageId = $repository->create([
+    'slug' => 'image-layout-test',
+    'title' => 'Image layout test',
+    'content' => $imageHtml,
+    'keywords' => '',
+    'description' => '',
+    'is_published' => 1,
+    'sort_order' => 0,
+    'created_at' => $now,
+    'updated_at' => $now,
+]);
+$savedImage = $repository->findById($imageId);
+if (($savedImage['content'] ?? null) !== $imageHtml) {
+    throw new RuntimeException('Image layout HTML was changed during storage.');
+}
+
 echo "PASS raw page HTML preservation\n";
+echo "PASS image layout HTML preservation\n";
